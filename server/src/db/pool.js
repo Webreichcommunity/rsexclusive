@@ -23,7 +23,10 @@ export const pool = databaseUrl
       connectionString: databaseUrl,
       ssl: databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1') ? false : undefined,
       max: 12,
+      connectionTimeoutMillis: 10_000,
       idleTimeoutMillis: 30_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
     })
   : null
 

@@ -22,7 +22,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FadeIn, Stagger, StaggerItem } from '../../components/ui/Motion.jsx'
 import { LoadingState } from '../../components/ui/LoadingState.jsx'
 import { Seo } from '../../components/seo/Seo.jsx'
-import { useAsync } from '../../hooks/useAsync.js'
+import { usePublicApi } from '../../hooks/usePublicApi.js'
 import { useAuth } from '../auth/authContext.js'
 import { useAppUser } from '../auth/useAppUser.js'
 import { apiFetch } from '../../services/apiClient.js'
@@ -54,7 +54,7 @@ const groupHotelSeoItems = [
 ]
 
 export function GroupLanding() {
-  const { data, loading, error } = useAsync(() => apiFetch('/hotels', { skipAuth: true }))
+  const { data, loading, error } = usePublicApi('/hotels')
   const hotels = useMemo(() => data?.hotels || [], [data?.hotels])
   const [activeHotelIndex, setActiveHotelIndex] = useState(0)
 
@@ -66,7 +66,7 @@ export function GroupLanding() {
     return () => window.clearInterval(timer)
   }, [hotels.length])
 
-  if (loading) return <LoadingState label="Preparing properties" />
+  if (loading && !data) return <LoadingState label="Preparing properties" />
 
   const activeHotel = hotels[activeHotelIndex] || hotels[0]
   const heroImage = activeHotel ? getHotelHeroImages(activeHotel)[0] || groupFallbackHero : groupFallbackHero

@@ -3,8 +3,7 @@ import { HelpCircle, Mail, MapPin, Phone, Scale, ShieldCheck } from 'lucide-reac
 import { FadeIn, Stagger, StaggerItem } from '../../components/ui/Motion.jsx'
 import { LoadingState } from '../../components/ui/LoadingState.jsx'
 import { Seo } from '../../components/seo/Seo.jsx'
-import { useAsync } from '../../hooks/useAsync.js'
-import { apiFetch } from '../../services/apiClient.js'
+import { usePublicApi } from '../../hooks/usePublicApi.js'
 import { logoDisplayUrl } from '../../utils/logoUrl.js'
 import { buildTenantPath, resolveTenantFromLocation } from '../tenant/resolveTenant.js'
 
@@ -35,16 +34,16 @@ const fallbackFaqs = [
 ]
 
 export function TermsPage() {
-  const { data, loading, error } = useAsync(() => apiFetch('/tenant', { skipAuth: true }))
-  if (loading) return <LoadingState label="Opening terms" />
-  if (error) return <PolicyError error={error} />
+  const { data, loading, error } = usePublicApi('/tenant')
+  if (loading && !data) return <LoadingState label="Opening terms" />
+  if (error && !data) return <PolicyError error={error} />
   return <PolicyLayout hotel={data.hotel} title="Terms and Conditions" eyebrow="Guest policy" icon={Scale}><TermsContent hotel={data.hotel} /></PolicyLayout>
 }
 
 export function FaqPage() {
-  const { data, loading, error } = useAsync(() => apiFetch('/tenant', { skipAuth: true }))
-  if (loading) return <LoadingState label="Opening FAQ" />
-  if (error) return <PolicyError error={error} />
+  const { data, loading, error } = usePublicApi('/tenant')
+  if (loading && !data) return <LoadingState label="Opening FAQ" />
+  if (error && !data) return <PolicyError error={error} />
   const faqs = data.faqs?.length ? data.faqs : fallbackFaqs
   return (
     <PolicyLayout hotel={data.hotel} title="Frequently Asked Questions" icon={HelpCircle} showBrand={false}>

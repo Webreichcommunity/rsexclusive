@@ -3,9 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, CalendarDays, Facebook, Globe2, Instagram, Linkedin, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, Twitter, UserRound, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ContactPanel } from '../contact/ContactPanel.jsx'
-import { useAsync } from '../../hooks/useAsync.js'
+import { usePublicApi } from '../../hooks/usePublicApi.js'
 import { useAuth } from '../../modules/auth/authContext.js'
-import { apiFetch } from '../../services/apiClient.js'
 import { buildHotelUrl, buildTenantPath, isConsolePath, stripTenantFromPath } from '../../modules/tenant/resolveTenant.js'
 import { logoDisplayUrl } from '../../utils/logoUrl.js'
 
@@ -16,14 +15,9 @@ export function AppShell({ children, mode }) {
   const location = useLocation()
   const { isAuthenticated, firebaseUser } = useAuth()
   const isConsoleRoute = isConsolePath(location.pathname, mode)
-  const tenant = useAsync(
-    () => (mode.isTenant && !isConsoleRoute ? apiFetch('/tenant', { skipAuth: true }) : Promise.resolve({ hotel: null, offers: [] })),
-    mode.isTenant && !isConsoleRoute ? `tenant:${mode.key}:${firebaseUser?.uid || 'guest'}:${firebaseUser?.emailVerified ? 'verified' : 'unverified'}` : 'group',
-  )
-  const collection = useAsync(
-    () => (mode.isTenant && !isConsoleRoute ? apiFetch('/hotels', { skipAuth: true }) : Promise.resolve({ hotels: [] })),
-    mode.isTenant && !isConsoleRoute ? `tenant-collection:${mode.key}` : 'tenant-collection-empty',
-  )
+  const publicDataEnabled = mode.isTenant && !isConsoleRoute
+  const tenant = usePublicApi('/tenant', { enabled: publicDataEnabled })
+  const collection = usePublicApi('/hotels', { enabled: publicDataEnabled })
   const hotel = tenant.data?.hotel
   const offers = tenant.data?.offers || []
   const hotels = collection.data?.hotels || []

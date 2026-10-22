@@ -8,6 +8,8 @@
     <link rel="canonical" href="https://www.ranjeetgroupofhotels.in/" />
     <link rel="preconnect" href="https://res.cloudinary.com" />
     <link rel="preconnect" href="https://images.unsplash.com" />
+    <link rel="preconnect" href="https://rsexclusive.onrender.com" crossorigin />
+    <link rel="dns-prefetch" href="https://rsexclusive.onrender.com" />
     <meta name="description" content="Official website of Ranjeet Group of Hotels Akola. Book RS Exclusive Stay and Fine Dine, RG Exclusive Stay and Fine Dine, and Ranjeet Hotel rooms directly." />
     <meta name="keywords" content="ranjeet group of hotels akola, rs hotel akola, rg hotel akola, ranjeet hotel akola, best hotel in akola, akola hotel rooms" />
     <meta property="og:title" content="Ranjeet Group of Hotels Akola | RS, RG and Ranjeet Hotel" />
@@ -19,7 +21,26 @@
     <meta name="twitter:title" content="Ranjeet Group of Hotels Akola | RS, RG and Ranjeet Hotel" />
     <meta name="twitter:description" content="Official direct booking website for Ranjeet Group of Hotels Akola." />
     <meta name="twitter:image" content="https://www.ranjeetgroupofhotels.in/mainlogo.png" />
-    <title>Ranjeet Group of Hotels Akola | RS, RG and Ranjeet Hotel</title>
+    <title>Ranjeet Group of Hotels Akola | RS Exclusive, RG Exclusive and Ranjeet Hotel</title>
+    <script>
+      (() => {
+        if (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return
+
+        const reserved = new Set(['admin', 'api', 'assets', 'book', 'confirmation', 'login', 'receipts', 'rooms', 'super-admin', 'account', 'faq', 'terms'])
+        const params = new URLSearchParams(window.location.search)
+        const firstPathPart = decodeURIComponent(window.location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase()
+        const isGroupHost = /^(www\.)?ranjeetgroupofhotels\.in$/.test(window.location.hostname) || window.location.hostname.endsWith('.vercel.app')
+        const hotelKey = params.get('hotel') || (!reserved.has(firstPathPart) ? firstPathPart : '') || (!isGroupHost ? window.location.hostname : '')
+        const path = hotelKey ? `/api/tenant?hotel=${encodeURIComponent(hotelKey)}` : '/api/hotels'
+        const url = new URL(path, window.location.origin).toString()
+
+        window.__RS_PUBLIC_DATA_PREFETCH__ = {
+          url,
+          consumed: false,
+          promise: fetch(url, { headers: { accept: 'application/json' } }).catch(() => null),
+        }
+      })()
+    </script>
     <script type="text/javascript">
       (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};

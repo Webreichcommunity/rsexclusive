@@ -3,6 +3,8 @@ import { resolveTenantFromLocation } from '../modules/tenant/resolveTenant.js'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api'
 const PUBLIC_GET_CACHE_MS = 30_000
+const PUBLIC_SNAPSHOT_MAX_AGE_MS = 12 * 60 * 60 * 1000
+const PUBLIC_SNAPSHOT_PREFIX = 'rs-exclusive-public-v1:'
 const getCache = new Map()
 const inFlightGets = new Map()
 const loadingHotelProfiles = new Map()
@@ -20,6 +22,29 @@ if (typeof window !== 'undefined') {
 export function publicApiUrl(path) {
   const base = new URL(API_BASE_URL, window.location.origin)
   return new URL(path.startsWith('/') ? path : `/${path}`, `${base.origin}/`).toString()
+}
+
+export function getPublicApiRequestKey(path) {
+  return withTenant(path)
+}
+
+export function getPublicApiSnapshot(path) {
+  if (typeof window === 'undefined') return null
+  const requestUrl = getPublicApiRequestKey(path)
+  if (!isPublicCachedEndpoint(requestUrl)) return null
+
+  try {
+    const raw = window.localStorage.getItem(`${PUBLIC_SNAPSHOT_PREFIX}${requestUrl}`)
+    if (!raw) return null
+    const snapshot = JSON.parse(raw)
+    if (!snapshot?.cachedAt || Date.now() - snapshot.cachedAt > PUBLIC_SNAPSHOT_MAX_AGE_MS) {
+      window.localStorage.removeItem(`${PUBLIC_SNAPSHOT_PREFIX}${requestUrl}`)
+      return null
+    }
+    return snapshot.data || null
+  } catch {
+    return null
+  }
 }
 
 export function receiptDownloadUrl(booking) {
@@ -66,11 +91,17 @@ export async function apiFetch(url, options = {}) {
     if (pending) return pending
   }
 
-  const request = fetch(requestUrl, {
+  const performFetch = () => fetch(requestUrl, {
     ...fetchOptions,
     headers,
     body: options.body && !(options.body instanceof FormData) ? JSON.stringify(options.body) : options.body,
   })
+  const earlyResponse = canCache && !token ? takeEarlyPublicResponse(requestUrl) : null
+  const responseRequest = earlyResponse
+    ? earlyResponse.then((response) => response || performFetch())
+    : performFetch()
+
+  const request = responseRequest
     .then(async (response) => {
       const contentType = response.headers.get('content-type') || ''
       const payload = contentType.includes('application/json')
@@ -84,7 +115,10 @@ export async function apiFetch(url, options = {}) {
         throw new Error('The API returned a non-JSON response. Check the Vercel API rewrite and VITE_API_BASE_URL setting.')
       }
       rememberPublicLoadingMedia(requestUrl, payload)
-      if (canCache) getCache.set(cacheKey, { data: payload, expiresAt: Date.now() + PUBLIC_GET_CACHE_MS })
+      if (canCache) {
+        getCache.set(cacheKey, { data: payload, expiresAt: Date.now() + PUBLIC_GET_CACHE_MS })
+        if (!token) rememberPublicSnapshot(requestUrl, payload)
+      }
       return payload
     })
     .finally(() => {
@@ -93,6 +127,25 @@ export async function apiFetch(url, options = {}) {
 
   if (canCache) inFlightGets.set(cacheKey, request)
   return request
+}
+
+function takeEarlyPublicResponse(requestUrl) {
+  if (typeof window === 'undefined') return null
+  const preload = window.__RS_PUBLIC_DATA_PREFETCH__
+  if (!preload || preload.consumed || preload.url !== requestUrl || !preload.promise) return null
+  preload.consumed = true
+  return preload.promise
+}
+
+function rememberPublicSnapshot(requestUrl, payload) {
+  try {
+    window.localStorage.setItem(
+      `${PUBLIC_SNAPSHOT_PREFIX}${requestUrl}`,
+      JSON.stringify({ cachedAt: Date.now(), data: payload }),
+    )
+  } catch {
+    // Public data caching is an optional speed-up and must not block the website.
+  }
 }
 
 function rememberPublicLoadingMedia(requestUrl, payload) {

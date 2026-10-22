@@ -81,12 +81,22 @@ const cancellationRequestSchema = z.object({
 })
 
 publicRoutes.get('/hotels', async (_req, res) => {
+  setPublicCacheHeaders(res)
   const cached = publicCache.get('hotels')
   if (cached) return res.json(cached)
   res.json(publicCache.set('hotels', { hotels: await listActiveHotels() }))
 })
 
 publicRoutes.get('/tenant', requireTenant, optionalAuthenticate, requireActiveHotel, async (req, res) => {
+  const cacheKey = `tenant:${req.hotel.id}:guest`
+  if (!req.user) {
+    setPublicCacheHeaders(res)
+    const cached = publicCache.get(cacheKey)
+    if (cached) return res.json(cached)
+  } else {
+    res.set('Cache-Control', 'private, no-store')
+  }
+
   const [hotel, rooms, amenities, offers, faqs, milestoneRewards] = await Promise.all([
     getHotelProfile(req.hotel.id),
     listRoomsForHotel(req.hotel.id),
@@ -95,8 +105,15 @@ publicRoutes.get('/tenant', requireTenant, optionalAuthenticate, requireActiveHo
     listFaqsForHotel(req.hotel.id),
     getBookingMilestoneProgress({ query }, req.user?.id || null),
   ])
-  res.json({ hotel, rooms, amenities, offers, faqs, milestoneRewards })
+  const payload = { hotel, rooms, amenities, offers, faqs, milestoneRewards }
+  res.json(req.user ? payload : publicCache.set(cacheKey, payload))
 })
+
+function setPublicCacheHeaders(res) {
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+  res.set('CDN-Cache-Control', 'public, max-age=300, stale-while-revalidate=86400')
+  res.set('Vary', 'Accept-Encoding, Authorization')
+}
 
 publicRoutes.post('/auth/register', optionalTenant, requireActiveHotel, validate(registerSchema), async (req, res) => {
   if (!req.hotel) throw badRequest('Open a hotel website before creating a guest account.', 'hotel_context_required')

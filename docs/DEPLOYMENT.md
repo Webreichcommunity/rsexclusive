@@ -6,11 +6,18 @@ Copy `.env.example` into environment-specific secret stores. Do not put secrets 
 
 ## Neon
 
-Run migrations in order:
+Run every migration in filename order, then apply the seed. Do this during deployment, not from an API request:
 
 ```bash
-psql "$DATABASE_URL" -f database/migrations/001_initial_schema.sql
+for migration in database/migrations/*.sql; do psql "$DATABASE_URL" -f "$migration"; done
 psql "$DATABASE_URL" -f database/seeds/001_initial_hotels.sql
+```
+
+PowerShell equivalent:
+
+```powershell
+Get-ChildItem database/migrations/*.sql | Sort-Object Name | ForEach-Object { psql $env:DATABASE_URL -f $_.FullName }
+psql $env:DATABASE_URL -f database/seeds/001_initial_hotels.sql
 ```
 
 The seed is clean and does not create demo hotels. Bootstrap the first super admin with `database/bootstrap/create_super_admin_template.sql`, then create real tenants from the Super Admin console.
@@ -20,6 +27,7 @@ The seed is clean and does not create demo hotels. Bootstrap the first super adm
 - Build command: `npm install`
 - Start command: `npm run start --workspace server`
 - Health check: `/health`
+- Use a paid, always-on instance for production traffic. Free web services sleep when idle, so application code cannot completely remove their cold-start delay.
 - Set `DATABASE_URL`, Firebase Admin, Razorpay, Cloudinary, and Resend variables.
 - Set `PRIMARY_DOMAIN=www.ranjeetgroupofhotels.in`.
 - Set `CLIENT_ORIGINS=https://www.ranjeetgroupofhotels.in,https://ranjeetgroupofhotels.in`.

@@ -29,11 +29,18 @@ For production, set `VITE_PRIMARY_DOMAIN` and backend `PRIMARY_DOMAIN` to `www.r
 
 For Vercel, set `VITE_API_BASE_URL=/api`; the Vercel rewrite proxies API calls to Render. For Render, set `CLIENT_ORIGINS=https://www.ranjeetgroupofhotels.in,https://ranjeetgroupofhotels.in` and add any temporary Vercel preview URL you use for testing.
 
-The backend requires `DATABASE_URL` for real database operations. Apply the schema and clean seed:
+The backend requires `DATABASE_URL` for real database operations. Apply every migration in filename order, then apply the clean seed. Schema changes are intentionally not run inside public web requests because that makes cold starts slower and can create database locks.
 
 ```bash
-psql "$DATABASE_URL" -f database/migrations/001_initial_schema.sql
+for migration in database/migrations/*.sql; do psql "$DATABASE_URL" -f "$migration"; done
 psql "$DATABASE_URL" -f database/seeds/001_initial_hotels.sql
+```
+
+PowerShell equivalent:
+
+```powershell
+Get-ChildItem database/migrations/*.sql | Sort-Object Name | ForEach-Object { psql $env:DATABASE_URL -f $_.FullName }
+psql $env:DATABASE_URL -f database/seeds/001_initial_hotels.sql
 ```
 
 Bootstrap the first super admin:

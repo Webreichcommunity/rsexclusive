@@ -119,7 +119,6 @@ export async function listAmenitiesForHotel(hotelId, { activeOnly = true } = {})
 }
 
 export async function listOffersForHotel(hotelId, userId = null, { activeOnly = true } = {}) {
-  await ensureOfferKindColumn()
   const { rows } = await query(
     `WITH user_metrics AS (
        SELECT count(*) FILTER (WHERE status IN ('confirmed', 'completed'))::int AS qualified_bookings
@@ -175,7 +174,6 @@ export async function listFaqsForHotel(hotelId, { activeOnly = true } = {}) {
 }
 
 export async function listRoomsForHotel(hotelId) {
-  await ensureRoomSortOrderColumn()
   const { rows } = await query(
     `SELECT id, name, slug, description, occupancy_adults, occupancy_children, base_price,
             offer_price, rate_options, size_sqft, bed_type, amenities, amenity_items, hero_image_url, gallery, show_on_homepage, sort_order, created_at

@@ -24,8 +24,7 @@ import { LoadingState } from '../../components/ui/LoadingState.jsx'
 import { Seo } from '../../components/seo/Seo.jsx'
 import { ImageLightbox } from '../../components/ui/ImageLightbox.jsx'
 import { StayDateRangePicker } from '../../components/ui/StayDateRangePicker.jsx'
-import { useAsync } from '../../hooks/useAsync.js'
-import { apiFetch } from '../../services/apiClient.js'
+import { usePublicApi } from '../../hooks/usePublicApi.js'
 import { logoDisplayUrl } from '../../utils/logoUrl.js'
 import { buildTenantPath, resolveTenantFromLocation } from '../tenant/resolveTenant.js'
 
@@ -180,13 +179,13 @@ function normalizePhone(value) {
 }
 
 export function HotelExperience() {
-  const { data, loading, error } = useAsync(() => apiFetch('/tenant', { skipAuth: true }))
+  const { data, loading, error } = usePublicApi('/tenant')
   const [defaultCheckIn, defaultCheckOut] = defaultDates()
   const [search, setSearch] = useState({ checkIn: defaultCheckIn, checkOut: defaultCheckOut, adults: 1, children: 0, roomsCount: 1 })
   const [offersModalOpen, setOffersModalOpen] = useState(false)
 
-  if (loading) return <LoadingState label="Opening hotel" />
-  if (error) return <TenantError error={error} />
+  if (loading && !data) return <LoadingState label="Opening hotel" />
+  if (error && !data) return <TenantError error={error} />
 
   const { hotel, rooms, amenities = [] } = data
   const faqs = data.faqs || []
