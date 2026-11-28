@@ -230,7 +230,7 @@ export function HotelExperience() {
             <p className="mt-6 max-w-2xl text-base font-medium leading-8 text-white/88 md:text-lg">
               {heroDescription}
             </p>
-            <DirectPricePromise />
+            {/* <DirectPricePromise /> */}
             <div className="mt-8 flex flex-wrap gap-3 text-sm font-semibold text-white/90">
               <HeroBenefit icon={CalendarDays} title="24-hour check-in" text="Live room availability" />
               <HeroBenefit icon={CreditCard} title="25% secure hold" text="Pay balance at hotel" />
@@ -381,6 +381,7 @@ function hotelLogoUrl(hotel) {
   return logoDisplayUrl(hotel?.branding?.logoUrl || '')
 }
 
+/* Temporarily hidden from hotel home pages; keep the promise component for later use.
 function DirectPricePromise() {
   return (
     <motion.div
@@ -408,6 +409,7 @@ function DirectPricePromise() {
     </motion.div>
   )
 }
+*/
 
 function HeroBenefit({ icon: Icon, title, text, tone = 'dark' }) {
   return (
